@@ -1856,12 +1856,18 @@ a space or the end). `adapter_reference.json`, HARM, harm-coi and the study's sc
 
 | # | Test | Result |
 |---|---|---|
-| T10 | `_norm` keeps `<harm>` and `</harm>` with root `/harm` and replaces `/harm/...` and `'/harm'`; a long root gives the same result | pass |
-| T2 | (H46) the arms equal the wrapper's reference, 8 cases | pass, reference unchanged |
+| T10 | `_norm` keeps `<harm>` and `</harm>` with root `/harm` and replaces `/harm/...` and `'/harm'`; a long root gives the same result; the binary becomes `<HARM_BIN>` | pass |
+| T2 | (H46) the arms equal the wrapper's reference, 8 cases | pass (reference: the binary as `<HARM_BIN>`, see below) |
 | — | `eval/hint-levels/tests` with the Mac's harm | 16 passed, 2 skipped |
 | — | ctest `h46_unit`, `h14_doc_coverage`, `h14_doc_examples` on macOS | 3 of 3 |
 
 - **The doc checks:** `check.sh` passes (37 pages), and so does `check_coverage.py`. The PDF's text has no private
   path. The report: 58 milestones, H49 in the milestone table; still 290 tests (T10 runs under `h46_unit`).
-- **Not yet checked:** the test at `/harm` itself; the in-image `ctest` of the v4.1.4 Docker build on jupiter is that
-  check, after the release.
+- **At `/harm` (jupiter, the v4.1.3 build's cached layer after `make`, before its `ctest`; nothing built or pushed):**
+  with the fixed test file, `h46_unit` still failed, now only on the command lines: the reference held the Mac's
+  binary as `<HARM>/build-mac/harm`, the image's is `<HARM>/build/harm`.
+- **Deviation from the plan (second fix):** `_norm` now replaces the HARM binary before the repository, so the binary
+  is `<HARM_BIN>` wherever it is built, as the module's docstring already said; `adapter_reference.json` changes
+  only there (10 `<HARM>/build-mac/harm` to `<HARM_BIN>`), and T10's expected text with it. After it,
+  `eval/hint-levels/tests` on the Mac: 16 passed, 2 skipped; `h46_unit` in the layer at `/harm`: pass.
+- **Left for the release:** the full in-image `ctest -LE slow` of the v4.1.4 Docker build on jupiter.

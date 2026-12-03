@@ -62,7 +62,7 @@ def _path_sub(s: str, path: Path, name: str) -> str:
 
 def _norm(s: str, work: Path, root: Path, harm: Path, python: Path) -> str:
     """T2's clean-up: machine paths to <WORK>, <HARM>, <HARM_BIN>, <PY>; the deadline's value to <D>."""
-    for path, name in ((work, "<WORK>"), (root, "<HARM>"), (harm, "<HARM_BIN>"), (python, "<PY>")):
+    for path, name in ((work, "<WORK>"), (harm, "<HARM_BIN>"), (root, "<HARM>"), (python, "<PY>")):  # binary first
         s = _path_sub(s, path, name)
     return re.sub(r"--deadline', '[0-9.]+'", "--deadline', '<D>'", s)
 
@@ -102,11 +102,11 @@ def test_t10_norm_keeps_tags() -> None:
     w, h, py = Path("/tmp/x/w"), Path("/harm/build/harm"), Path("/usr/bin/python3")
     text = "<harm>\n  <trace path=\"/harm/tests/x.vcd\"/>\n</harm>\n['/harm', '/harm/build/harm']"
     assert _norm(text, w, Path("/harm"), h, py) == \
-        "<harm>\n  <trace path=\"<HARM>/tests/x.vcd\"/>\n</harm>\n['<HARM>', '<HARM>/build/harm']"
+        "<harm>\n  <trace path=\"<HARM>/tests/x.vcd\"/>\n</harm>\n['<HARM>', '<HARM_BIN>']"
     long = Path("/home/u/harm")
     text2 = text.replace("/harm/", "/home/u/harm/").replace("'/harm'", "'/home/u/harm'")
     assert _norm(text2, w, long, long / "build" / "harm", py) == \
-        "<harm>\n  <trace path=\"<HARM>/tests/x.vcd\"/>\n</harm>\n['<HARM>', '<HARM>/build/harm']"
+        "<harm>\n  <trace path=\"<HARM>/tests/x.vcd\"/>\n</harm>\n['<HARM>', '<HARM_BIN>']"
 
 
 # T3: the level rule, the trivial long-range forms and the cut, on hand-made cases
