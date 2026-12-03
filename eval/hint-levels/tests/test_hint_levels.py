@@ -87,6 +87,18 @@ def test_t2_same_as_the_wrapper(name: str, arm: str) -> None:
         assert sorted(d["harm_text"] for d in r.dropped) == ref["dropped"]
 
 
+# T10: the path clean-up replaces a path only where it stands as a path, so </harm> survives when HARM sits at /harm
+def test_t10_norm_keeps_tags() -> None:
+    w, h, py = Path("/tmp/x/w"), Path("/harm/build/harm"), Path("/usr/bin/python3")
+    text = "<harm>\n  <trace path=\"/harm/tests/x.vcd\"/>\n</harm>\n['/harm', '/harm/build/harm']"
+    assert _norm(text, w, Path("/harm"), h, py) == \
+        "<harm>\n  <trace path=\"<HARM>/tests/x.vcd\"/>\n</harm>\n['<HARM>', '<HARM>/build/harm']"
+    long = Path("/home/u/harm")
+    text2 = text.replace("/harm/", "/home/u/harm/").replace("'/harm'", "'/home/u/harm'")
+    assert _norm(text2, w, long, long / "build" / "harm", py) == \
+        "<harm>\n  <trace path=\"<HARM>/tests/x.vcd\"/>\n</harm>\n['<HARM>', '<HARM>/build/harm']"
+
+
 # T3: the level rule, the trivial long-range forms and the cut, on hand-made cases
 def test_t3_rules(tmp_path: Path) -> None:
     import arms
