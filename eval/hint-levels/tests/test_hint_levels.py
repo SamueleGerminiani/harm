@@ -55,6 +55,18 @@ def _entry(name: str):  # type: ignore[no-untyped-def]
     return e, [{"vcd_paths": [str(root / "trace.vcd")], "scope": "tb::dut"}]
 
 
+def _path_sub(s: str, path: Path, name: str) -> str:
+    """Replaces `path` by `name` only where it stands as a path (H49): not inside a word or a tag such as </harm>."""
+    return re.sub(r"(?<![\w<])" + re.escape(str(path)) + r"(?=[/'\"\s]|$)", lambda _: name, s)
+
+
+def _norm(s: str, work: Path, root: Path, harm: Path, python: Path) -> str:
+    """T2's clean-up: machine paths to <WORK>, <HARM>, <HARM_BIN>, <PY>; the deadline's value to <D>."""
+    for path, name in ((work, "<WORK>"), (root, "<HARM>"), (harm, "<HARM_BIN>"), (python, "<PY>")):
+        s = _path_sub(s, path, name)
+    return re.sub(r"--deadline', '[0-9.]+'", "--deadline', '<D>'", s)
+
+
 # T2: the configuration files, HARM's command lines and the kept and dropped assertions equal the wrapper's
 @needs_harm
 @pytest.mark.parametrize("arm", ["L0", "L0+roles", "rel", "deep"])
@@ -66,9 +78,7 @@ def test_t2_same_as_the_wrapper(name: str, arm: str) -> None:
     tools = arms.Tools(Path(HARM_BIN).resolve(), Path(sys.executable), ROOT)
 
     def norm(s: str, work: Path) -> str:
-        s = s.replace(str(work), "<WORK>").replace(str(ROOT), "<HARM>").replace(str(tools.harm), "<HARM_BIN>")
-        s = s.replace(str(tools.python), "<PY>")
-        return re.sub(r"--deadline', '[0-9.]+'", "--deadline', '<D>'", s)
+        return _norm(s, work, ROOT, tools.harm, tools.python)
 
     with tempfile.TemporaryDirectory() as td:
         work = Path(td) / "w"
