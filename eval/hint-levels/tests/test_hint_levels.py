@@ -55,6 +55,18 @@ def _entry(name: str):  # type: ignore[no-untyped-def]
     return e, [{"vcd_paths": [str(root / "trace.vcd")], "scope": "tb::dut"}]
 
 
+def _path_sub(s: str, path: Path, name: str) -> str:
+    """Replaces `path` by `name` only where it stands as a path (H49): not inside a word or a tag such as </harm>."""
+    return re.sub(r"(?<![\w<])" + re.escape(str(path)) + r"(?=[/'\"\s]|$)", lambda _: name, s)
+
+
+def _norm(s: str, work: Path, root: Path, harm: Path, python: Path) -> str:
+    """T2's clean-up: machine paths to <WORK>, <HARM>, <HARM_BIN>, <PY>; the deadline's value to <D>."""
+    for path, name in ((work, "<WORK>"), (harm, "<HARM_BIN>"), (root, "<HARM>"), (python, "<PY>")):  # binary first
+        s = _path_sub(s, path, name)
+    return re.sub(r"--deadline', '[0-9.]+'", "--deadline', '<D>'", s)
+
+
 # T2: the configuration files, HARM's command lines and the kept and dropped assertions equal the wrapper's
 @needs_harm
 @pytest.mark.parametrize("arm", ["L0", "L0+roles", "rel", "deep"])
@@ -66,9 +78,7 @@ def test_t2_same_as_the_wrapper(name: str, arm: str) -> None:
     tools = arms.Tools(Path(HARM_BIN).resolve(), Path(sys.executable), ROOT)
 
     def norm(s: str, work: Path) -> str:
-        s = s.replace(str(work), "<WORK>").replace(str(ROOT), "<HARM>").replace(str(tools.harm), "<HARM_BIN>")
-        s = s.replace(str(tools.python), "<PY>")
-        return re.sub(r"--deadline', '[0-9.]+'", "--deadline', '<D>'", s)
+        return _norm(s, work, ROOT, tools.harm, tools.python)
 
     with tempfile.TemporaryDirectory() as td:
         work = Path(td) / "w"
@@ -85,6 +95,18 @@ def test_t2_same_as_the_wrapper(name: str, arm: str) -> None:
         assert [[c["provenance"]["harm_text"], c["provenance"]["rtl_level"], c["provenance"].get("pass", "")]
                 for c in r.candidates] == ref["candidates"]  # fmt: skip
         assert sorted(d["harm_text"] for d in r.dropped) == ref["dropped"]
+
+
+# T10: the path clean-up replaces a path only where it stands as a path, so </harm> survives when HARM sits at /harm
+def test_t10_norm_keeps_tags() -> None:
+    w, h, py = Path("/tmp/x/w"), Path("/harm/build/harm"), Path("/usr/bin/python3")
+    text = "<harm>\n  <trace path=\"/harm/tests/x.vcd\"/>\n</harm>\n['/harm', '/harm/build/harm']"
+    assert _norm(text, w, Path("/harm"), h, py) == \
+        "<harm>\n  <trace path=\"<HARM>/tests/x.vcd\"/>\n</harm>\n['<HARM>', '<HARM_BIN>']"
+    long = Path("/home/u/harm")
+    text2 = text.replace("/harm/", "/home/u/harm/").replace("'/harm'", "'/home/u/harm'")
+    assert _norm(text2, w, long, long / "build" / "harm", py) == \
+        "<harm>\n  <trace path=\"<HARM>/tests/x.vcd\"/>\n</harm>\n['<HARM>', '<HARM_BIN>']"
 
 
 # T3: the level rule, the trivial long-range forms and the cut, on hand-made cases
