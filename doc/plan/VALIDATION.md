@@ -1871,3 +1871,5 @@ a space or the end). `adapter_reference.json`, HARM, harm-coi and the study's sc
   only there (10 `<HARM>/build-mac/harm` to `<HARM_BIN>`), and T10's expected text with it. After it,
   `eval/hint-levels/tests` on the Mac: 16 passed, 2 skipped; `h46_unit` in the layer at `/harm`: pass.
 - **Left for the release:** the full in-image `ctest -LE slow` of the v4.1.4 Docker build on jupiter.
+
+**H49-docker-test-paths signed off by the user 2026-12-03** ("yes, go"); merged into `dev`, `dev` into `main`, tagged `v4.1.4`.
