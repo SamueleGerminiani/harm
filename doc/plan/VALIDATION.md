@@ -1841,3 +1841,27 @@ time was the fault check, which ran on one thread.
   no private path.
 
 **H48-none-arm signed off by the user 2026-11-16** ("ok, signed. Merge into dev and main (no linux rerun for now)"); merged into `dev`, `dev` into `main`. The full `ctest` on Linux was left for later by the user.
+
+## H49-docker-test-paths: the hint-level tests pass with HARM at /harm (2026-12-03; owner the portfolio's Mac session)
+
+**Plan:** `doc/plan/H49_PLAN.md`, approved by the user 2026-12-03. The Docker image `samger/harm:v4.1.3` did not
+build on jupiter: its build-time `ctest -LE slow` failed `h46_unit` (254 of 255 passed), because T2's path clean-up
+replaced the repository path `/harm` also inside the closing tag `</harm>`.
+
+**What changed:** `eval/hint-levels/tests/test_hint_levels.py` only. T2's clean-up is the module function `_norm`,
+which replaces a path only where it stands as a path (not after a letter, digit, `_` or `<`; followed by `/`, a quote,
+a space or the end). `adapter_reference.json`, HARM, harm-coi and the study's scripts and data are unchanged.
+
+**Tests** (T10 written first, committed failing in `ae81277`):
+
+| # | Test | Result |
+|---|---|---|
+| T10 | `_norm` keeps `<harm>` and `</harm>` with root `/harm` and replaces `/harm/...` and `'/harm'`; a long root gives the same result | pass |
+| T2 | (H46) the arms equal the wrapper's reference, 8 cases | pass, reference unchanged |
+| — | `eval/hint-levels/tests` with the Mac's harm | 16 passed, 2 skipped |
+| — | ctest `h46_unit`, `h14_doc_coverage`, `h14_doc_examples` on macOS | 3 of 3 |
+
+- **The doc checks:** `check.sh` passes (37 pages), and so does `check_coverage.py`. The PDF's text has no private
+  path. The report: 58 milestones, H49 in the milestone table; still 290 tests (T10 runs under `h46_unit`).
+- **Not yet checked:** the test at `/harm` itself; the in-image `ctest` of the v4.1.4 Docker build on jupiter is that
+  check, after the release.

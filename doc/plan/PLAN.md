@@ -396,3 +396,4 @@ H0 ─┬─ H1 ─┬─ H2 ── H3 ── (H3b)
 | H46 | Evaluation scripts for the hint-level study (eval/hint-levels): the arms, the level rule, the long-range recipe, the driver, the letter's tables and data | done (signed off by the user 2026-11-14; released as v4.1.1) |
 | H47 | The hint-level study's design sizes (eval/hint-levels/sizes.py): ports and lines of RTL per design | done (signed off by the user 2026-11-15; released as v4.1.2) |
 | H48 | The fault check (--fd) on --max-threads threads, same output; the hint-level study's none arm bounded (none) and complete (none-full), without constant signals | done (signed off by the user 2026-11-16; merged into `dev` and `main`) |
+| H49 | The hint-level study's tests pass with HARM at /harm (the Docker image); only T2's path clean-up changes | in progress (plan approved by the user 2026-12-03) |
