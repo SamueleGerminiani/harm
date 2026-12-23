@@ -1873,3 +1873,90 @@ a space or the end). `adapter_reference.json`, HARM, harm-coi and the study's sc
 - **Left for the release:** the full in-image `ctest -LE slow` of the v4.1.4 Docker build on jupiter.
 
 **H49-docker-test-paths signed off by the user 2026-12-03** ("yes, go"); merged into `dev`, `dev` into `main`, tagged `v4.1.4`.
+
+## H50-check-mode: HARM checks existing assertions on many traces (2026-12-23; owner the portfolio's Mac session)
+
+**Plan:** `doc/plan/H50_PLAN.md`, approved by trivergence's lead 2026-12-23 ("approve H50 with the 20-mutant check"),
+through trivergence (the user's rule of 2026-10-24). Request: trivergence's B11-4, to replace its trace checker
+(OpenFPV trace mode + Verilator replay) for mutant kills of mined suites.
+
+**Found before implementation:** the HARM that trivergence used for its check test was a stale pre-v4 build in its
+image (`HARM v3-222-g55bc66a`). Released HARM v4.1.4, on the same command (6 golden VCDs of PIT merged, 827
+statements): all 827 parse and exactly the 7 statements of trivergence's expected result fail. The plan's items 1 and
+2 (parse what the printer prints; no failures across file boundaries) needed no code change; T1 and T2 guard them.
+
+**What changed:** `--check-only` (no mining; the `check="1"` templates and `--check-file` lines; each trace file read
+and checked on its own; assertions split over `--max-threads` threads, the next file read while the current one is
+checked), `--check-json`, `--fd` with `--check-only` (faults as trace files or directories of trace files; the kill
+matrix); the VCD reader keeps per variable the cycles whose sampled value had an x/z bit (`Trace::markUnknown`,
+carried through merging); `TemplateImplication::checkOnTrace` (attempt by attempt: failing, unknown, pending, and
+antecedent hits that hold). Mining is unchanged.
+
+**Tests** (T1-T7 written first, committed failing in `7a32876`; implementation `3f6d8f6`):
+
+| # | Test | Result |
+|---|---|---|
+| T1 | mined assertions with `?:` and `$past` over sub-scope names, fed back with `--check-file`: all parse and hold | pass |
+| T2 | `G({a} |=> b)` failing only across two files' boundary holds (pending 1); a `--reset` cut the same; mining keeps it | pass |
+| T3 | x/z: a violation reading x is unknown; one before the first x fails; pending at a file's end holds; cycle 0 fails | pass |
+| T4 | JSON header, files and lengths, per-file values (first failing attempt in file cycles), golden verdicts | pass |
+| T5 | 1 and 8 threads: identical JSON; `check="1"` templates and `--check-file`: identical JSON | pass |
+| T6 | faults as directories and files; kills; an assertion failing on golden kills nothing | pass |
+| T7 | `--check-only` mines nothing: mining templates ignored, no mined assertions | pass |
+| — | `ctest -j8 -LE slow` on macOS at the implementation | 260 of 262, 1,593 s: `h45_unit` fails as at H45-H49 (Verilator's runtime does not compile against this Mac's SDK; environmental); `h14_doc_coverage` failed until the new options were documented, and passes after |
+
+- **Deviation (implementation detail):** the configuration's `check="1"` templates did not follow `changeTrace`
+  (their evaluation stayed on the first file; T5 found it). They are re-parsed from their printed text, as the fault
+  check (`--fd`) already does for mined assertions; T1 shows that the printed text parses back. The cause in the
+  configuration's templates was not investigated; mining and the existing `check="1"` output do not use
+  `changeTrace`.
+- **Clarification:** a fault is killed if the assertion fails on one of its files and does not fail on the golden
+  files (trivergence's rule: an assertion that fails on golden kills nothing); the plan's wording was "holds or is
+  vacuous on every golden trace", which differs only for an assertion that is unknown on golden (x/z).
+- **Approximation (approved with the plan):** "reads x/z" means one of the assertion's variables has an x/z bit at a
+  cycle of the attempt up to its failing cycle, not SystemVerilog's per-subexpression three-valued evaluation; only
+  failing attempts can become unknown, so a file's verdict can be `holds` where trivergence's checker says unknown.
+  Kills and golden silence use failures only.
+
+**Validation on trivergence's data (jupiter, not committed; the patched source built in a container from
+samger/harm:v4.1.4):**
+- **golden6 (6 VCDs, 10,001 cycles each, 827 statements):** 820 hold, 7 fail: exactly golden6-expected.json's 7.
+  1 thread 42 s, 8 threads 21 s (load 18-20), identical JSON.
+- **The lead's 20-mutant check:** 20 B11-4 PIT mutants picked with seed 50 among the 176 with violations and traces on
+  jupiter (339 with violations in all); traces copied, 6 files each. Per mutant, HARM's failing assertions vs
+  trivergence's violated statements (confirmed or unconfirmed), mapped through the candidates' provenance (827
+  statements to 827 assertions, the same set as trivergence's checkall.xml):
+
+| Mutant | ours | HARM | difference | x/z |
+|---|---|---|---|---|
+| golden | 7 | 7 | 0 | no |
+| tm-sa0-e312b56c | 7 | 7 | 0 | no |
+| tm-ob1-baf55716 | 7 | 7 | 0 | no |
+| tm-sa0-2dc5ac5f | 78 | 78 | 0 | no |
+| tm-sa1-c91a93dc | 7 | 7 | 0 | no |
+| tm-ob1-542407aa | 8 | 8 | 0 | no |
+| tm-sa0-c3ca07e5 | 7 | 7 | 0 | no |
+| tm-os-ebd23f5b | 62 | 62 | 0 | no |
+| tm-cp-47d5c131 | 19 | 19 | 0 | no |
+| tm-sa1-21d9af9e | 34 | 34 | 0 | no |
+| tm-os-aa20c160 | 71 | 71 | 0 | no |
+| tm-ob1-1c365b89 | 7 | 7 | 0 | no |
+| tm-sa1-edac3215 | 32 | 32 | 0 | no |
+| tm-sa1-4b8c0f78 | 7 | 7 | 0 | no |
+| tm-cp-941f3083 | 51 | 51 | 0 | no |
+| tm-sa0-19851041 | 8 | 8 | 0 | no |
+| tm-cp-4eadcc34 | 7 | 7 | 0 | no |
+| tm-cp-fe64f2e0 | 79 | 79 | 0 | no |
+| tm-cp-bd9c7390 | 7 | 7 | 0 | no |
+| tm-cp-3ca15a10 | 19 | 19 | 0 | no |
+| tm-sa1-8d2d0dff | 7 | 7 | 0 | no |
+
+  0 differences. The run (golden + 20 mutants, 126 files, 8 threads, jupiter at load ~1.5) took 116 s. This is not a
+  comparison with trivergence's ~130 s per mutant, which includes its Verilator replay and was measured under load;
+  a fair comparison (same mutants and load, trace check and replay timed apart) is left to trivergence after the
+  release (the user, 2026-12-23).
+- **The doc checks:** `check.sh` passes (37 pages), and so does `check_coverage.py`. The PDF's text has no private
+  path. The report: 59 milestones, H50 in the milestone table; the new options in the reference table, the README and
+  the release notes.
+
+**H50-check-mode signed off by trivergence's lead 2026-12-23** ("yes, sign off H50 and do the timing comparison"), through trivergence (the user's rule of 2026-10-24); merged into `dev`, `dev` into `main`, tagged `v4.2.0`.

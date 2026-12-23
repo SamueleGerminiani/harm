@@ -34,6 +34,14 @@ extern std::string includeAss;
 extern std::string configFile;
 ///--check-dump-eval
 extern std::string checkDumpEvalDirectory;
+///--check-only (H50): check the check assertions on every trace file, no mining
+extern bool checkOnly;
+///--check-file (H50): assertions to check, one per line
+extern std::string checkFile;
+///--check-json (H50): the check results as JSON
+extern std::string checkJson;
+///--fd with --check-only (H50): the faults, each a trace file or a directory of trace files (name, files)
+extern std::vector<std::pair<std::string, std::vector<std::string>>> checkFaults;
 ///csv or vcd
 extern std::string parserType;
 ///--clk
