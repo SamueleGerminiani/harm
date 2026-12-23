@@ -203,6 +203,8 @@ VCDBit getSingleBitValue(VCDTimedValue *tv) {
   }
 }
 
+bool isUnknownBit(VCDBit bit) { return bit == VCDBit::VCD_X || bit == VCDBit::VCD_Z; }
+
 char vcdBitToChar(VCDBit bit, bool forceInt) {
   switch (bit) {
   case VCDBit::VCD_0:
@@ -264,14 +266,19 @@ void handleSplittedSignal(
         }
       }
       std::string val = "";
+      bool unknown = false; // H50: an x or z bit in the sampled value
       //build the bit vector, each splitted signal contributes a bit
       for (size_t i = 0; i < signal.size(); i++) {
         if (i >= (signal.size() - n_vv.second.size())) {
-          val += vcdBitToChar(
-              getSingleBitValue((*sigsV[i])[index[i]]), forceInt);
+          VCDBit b = getSingleBitValue((*sigsV[i])[index[i]]);
+          unknown |= isUnknownBit(b);
+          val += vcdBitToChar(b, forceInt);
         } else {
           val += '0';
         }
+      }
+      if (unknown) {
+        trace->markUnknown(n_vv.first, time);
       }
 
       if (isInt(var_dec.getType())) {
@@ -340,16 +347,22 @@ void handleWholeSignal(
         index++;
       }
       std::string val = "";
+      bool unknown = false; // H50: an x or z bit in the sampled value
       //build the bit vector
       if (signal[0]->size > 1) {
         for (auto &b : *(*sigV)[index]->value->get_value_vector()) {
+          unknown |= isUnknownBit(b);
           val += vcdBitToChar(b, forceInt);
         }
       } else {
-        val =
-            vcdBitToChar(getSingleBitValue((*sigV)[index]), forceInt);
+        VCDBit b = getSingleBitValue((*sigV)[index]);
+        unknown = isUnknownBit(b);
+        val = vcdBitToChar(b, forceInt);
         messageErrorIf(val.size() > 1,
                        "Unexpected size of boolean signal");
+      }
+      if (unknown) {
+        trace->markUnknown(n_vv.first, time);
       }
 
       if (isInt(var_dec.getType())) {

@@ -631,6 +631,59 @@ void TemplateImplication::printContingency() {
   table << "AU" << ct[2][0] << ct[2][1] << ct[2][2] << fort::endr;
   std::cout << table.to_string() << std::endl;
 }
+size_t TemplateImplication::failingAttemptEnd(size_t time) {
+  if (!_contains_mma) {
+    auto [antValue, antShift] = _antEvaluator->evaluate(time);
+    if (antValue == Trinary::T) {
+      antShift += _constShift;
+    }
+#if enforce_mma_sc_atcf
+    if (antValue == Trinary::F && _antDepth != -1) {
+      antShift = _antDepth + _constShift;
+    }
+#endif
+    size_t shift = time + (_applyDynamicShift ? antShift : 0);
+    auto [conValue, conShift] = _conEvaluator->evaluate(shift);
+    return time + antShift + conShift;
+  }
+  return time + _impEvaluator->evaluate(time).second;
+}
+
+CheckOutcome TemplateImplication::checkOnTrace() {
+  messageErrorIf(!isFullyInstantiated(),
+                 "Checking is available only for fully instantiated templates (assertions)");
+  setCacheAntFalse();
+  setCacheConFalse();
+  CheckOutcome o;
+  std::vector<std::string> names;
+  for (const auto &v : getVars()) {
+    names.push_back(v.first);
+  }
+  const bool anyUnknown = _trace->hasUnknown();
+  const size_t last = _trace->getLength() - 1;
+  for (size_t t = 0; t < _trace->getLength(); t++) {
+    Trinary r = evaluate(t);
+    if (r == Trinary::F) {
+      size_t e = std::min(failingAttemptEnd(t), last);
+      if (anyUnknown && _trace->hasUnknown(names, t, e)) {
+        o.unknown++;
+      } else {
+        if (o.failing == 0) {
+          o.firstFailStart = (long)t;
+          o.firstFailEnd = (long)e;
+        }
+        o.failing++;
+      }
+    } else if (r == Trinary::U) {
+      o.pending++;
+    } else if (evaluate_ant(t) == Trinary::T) {
+      o.antHits++;
+    }
+  }
+  o.verdict = o.failing ? "fails" : o.unknown ? "unknown" : o.antHits ? "holds" : "vacuous";
+  return o;
+}
+
 void TemplateImplication::check(const std::string &context) {
   messageErrorIf(
       !isFullyInstantiated(),
@@ -664,24 +717,7 @@ void TemplateImplication::check(const std::string &context) {
       if (evaluate(time) == Trinary::F) {
         std::cout << "===================================="
                   << "\n";
-        size_t counterExampleEnd = 0;
-        if (!_contains_mma) {
-          auto [antValue, antShift] = _antEvaluator->evaluate(time);
-          if (antValue == Trinary::T) {
-            antShift += _constShift;
-          }
-#if enforce_mma_sc_atcf
-          if (antValue == Trinary::F && _antDepth != -1) {
-            antShift = _antDepth + _constShift;
-          }
-#endif
-          size_t shift = time + (_applyDynamicShift ? antShift : 0);
-          auto [conValue, conShift] = _conEvaluator->evaluate(shift);
-          counterExampleEnd = time + antShift + conShift;
-        } else {
-          counterExampleEnd =
-              time + _impEvaluator->evaluate(time).second;
-        }
+        size_t counterExampleEnd = failingAttemptEnd(time);
 
         std::cout << "[" << time << "," << counterExampleEnd << "]"
                   << "\n";

@@ -219,6 +219,12 @@ TraceReader::mergeTrace(const std::vector<TracePtr> &traces) {
         sv->assign(time + i, currTracesv->evaluate(i));
       }
     }
+    // H50: the sub-trace's x/z marks, shifted to its place in the merged trace
+    for (const auto &[name, times] : t->getUnknown()) {
+      for (size_t u : times) {
+        mergedTrace->markUnknown(name, time + u);
+      }
+    }
     time += t->getLength();
   }
 

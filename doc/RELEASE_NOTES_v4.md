@@ -70,6 +70,7 @@ Every new feature is opt-in. With a v3 configuration and no new option, the outp
 | `--dump-coi-report <file>` | for each consequent, the propositions outside its cone of influence |
 | `--skip-invalid-props` | see above |
 | `--version` | the version (`git describe`) |
+| `--check-only`, `--check-file <file>`, `--check-json <file>` | check existing assertions (the `check="1"` templates and a file of assertions, one per line) on every trace file on its own, without mining, on `--max-threads` threads: an attempt that would fail reading an `x`/`z` value is unknown, one still pending at a file's end does not fail; with `--fd`, faults are trace files or directories of them, and the JSON has which assertions kill which faults (v4.2) |
 
 **`--check-dump-eval <dir>` (a v3 option) has a new file format**. v3 named each assertion's CSV after its text with some characters deleted, so different assertions could overwrite each other's file without a warning (`a != b` and `a <= b`), and a name over 255 bytes stopped HARM. v4 names the files `<k>_<text>.csv`, with `k` the order in which the assertions are checked, and writes `index.json`, which maps each file to its context and its exact Spot-LTL and SVA text. Every row now has all five columns; v3 wrote only `t` and `Ant` for an assertion without a shift (`G(a -> b)`).
 

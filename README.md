@@ -711,6 +711,29 @@ The template expression has an additional parameter "check", if it is set to "1"
 <template check="1" exp="G({v1} |-> {(v2<10 && v3) && (v4==8 && v5)})" />
 ``` 
 Note that the template must be fully instantiated (no placeholders).
+
+### Checking many assertions on many traces (`--check-only`)
+`--check-only` checks assertions without mining: the `check="1"` templates of the configuration and, with
+`--check-file <FILE>`, one assertion per line (`--conf` can then be left out). Each trace file is checked on its own:
+every cycle may start an attempt; an attempt whose window passes the end of the file (or a `--reset` cut) is pending
+and does not fail; an attempt that would fail but reads an `x` or `z` value of one of the assertion's variables (VCD
+traces) is unknown. The verdict per assertion and file is `fails` (at the first failing attempt), else `unknown`, else
+`holds`, or `vacuous` if no antecedent held. The assertions are split over `--max-threads` threads.
+```
+harm --vcd-dir golden/ --vcd-ss tb::dut --vcd-r --clk clk --check-only --check-file assertions.txt \
+     --fd mutants/ --check-json result.json --max-threads 8
+```
+With `--fd <DIRECTORY>`, each entry of the directory is a fault: a trace file, or a directory whose trace files
+(searched recursively) are that fault's traces. An assertion kills a fault if it fails on one of the fault's files and
+does not fail on the golden traces.
+
+`--check-json <FILE>` writes `{"format": "harm-check", "version": "1", "harm", "golden": [{"file", "length"}],
+"faults": [{"name", "files": [{"file", "length"}]}], "assertions": [...]}`; each assertion has `index` (its order in
+the input), `context`, `text` (as HARM prints it), `golden: {"verdict", "files": [...]}` and, with `--fd`, `faults:
+[{"name", "verdict", "files": [...]}]` and `kills` (the names of the faults it kills). Each file entry has `file`,
+`verdict`, `first_fail` (`{"start", "end"}` of the first failing attempt, in the file's own cycles, or `null`) and
+the numbers of `failing`, `unknown` and `pending` attempts and of `ant_hits` (attempts whose antecedent held and
+that held). Without `--check-json`, one line per assertion is printed: its verdict on the golden traces and its text.
  
 # Optional Arguments
 
