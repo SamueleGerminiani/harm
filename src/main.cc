@@ -96,8 +96,10 @@ int main(int arg, char *argv[]) {
   }
 
   //setting the modules
-  config.contextMiner =
-      generatePtr<ManualDefinition>(clc::configFile);
+  if (!(clc::checkOnly && clc::configFile == "")) { // H50: --check-only with --check-file needs no --conf
+    config.contextMiner =
+        generatePtr<ManualDefinition>(clc::configFile);
+  }
   config.propertyMiner = generatePtr<TLMiner>();
   config.propertyQualifier = generatePtr<Qualifier>();
 
@@ -394,7 +396,43 @@ void parseCommandLineArguments(int argc, char *args[]) {
       l2Constants::MAX_THREADS = 1;
     }
   }
-  if (result.count("fd")) {
+  if (result.count("check-only")) {
+    clc::checkOnly = true;
+    if (result.count("check-file")) {
+      clc::checkFile = result["check-file"].as<std::string>();
+      messageErrorIf(!std::filesystem::exists(clc::checkFile),
+                     "Can not find check file '" + clc::checkFile + "'");
+    }
+    if (result.count("check-json")) {
+      clc::checkJson = result["check-json"].as<std::string>();
+    }
+  }
+  if (result.count("fd") && clc::checkOnly) {
+    // H50: each entry of the directory is a fault: a trace file, or a directory whose trace files (recursively) are
+    // the fault's traces; sorted by name
+    const std::string ext = clc::parserType == "vcd" ? ".vcd" : ".csv";
+    std::vector<std::filesystem::path> entries;
+    for (const auto &entry : std::filesystem::directory_iterator(result["fd"].as<std::string>())) {
+      entries.push_back(entry.path());
+    }
+    std::sort(entries.begin(), entries.end());
+    for (const auto &e : entries) {
+      std::vector<std::string> files;
+      if (std::filesystem::is_directory(e)) {
+        for (const auto &f : std::filesystem::recursive_directory_iterator(e)) {
+          if (f.is_regular_file() && f.path().extension() == ext) {
+            files.push_back(f.path().u8string());
+          }
+        }
+        std::sort(files.begin(), files.end());
+      } else if (e.extension() == ext) {
+        files.push_back(e.u8string());
+      }
+      if (!files.empty()) {
+        clc::checkFaults.emplace_back(e.filename().u8string(), files);
+      }
+    }
+  } else if (result.count("fd")) {
     if (clc::parserType == "vcd") {
       for (const auto &entry : std::filesystem::directory_iterator(
                result["fd"].as<std::string>())) {

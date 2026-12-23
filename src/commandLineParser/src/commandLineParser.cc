@@ -69,6 +69,9 @@ options.add_options()
 ( "interactive", "enable interactive assertion ranking")
 ( "dont-print-ass", "do not print the mined assertions")
 ( "check-dump-eval", "for each 'check' assertion, dump the evaluation on the input traces of antecedent, consequent, shift (each assertion is dumped to a different file)", cxxopts::value<std::string>(), "<DIRECTORY>")
+( "check-only", "check the assertions of the check templates (and of --check-file) on every trace file, without mining; with --fd, each fault is a trace file or a directory of trace files")
+( "check-file", "with --check-only, a file of assertions to check, one per line", cxxopts::value<std::string>(), "<FILE>")
+( "check-json", "with --check-only, write the verdicts per assertion and trace file as JSON", cxxopts::value<std::string>(), "<FILE>")
 ( "silent", "disable all outputs")
 ("wsilent", "disable all warnings")
 ( "isilent", "disable all infos")
@@ -95,7 +98,8 @@ options.add_options()
         (result.count("vcd") == 0 && result.count("vcd-dir") == 0 &&
          result.count("csv") == 0 && result.count("csv-dir") == 0) ||
         (result.count("conf") == 0 &&
-         result.count("dump-trace-as-csv") == 0)) {
+         result.count("dump-trace-as-csv") == 0 &&
+         !(result.count("check-only") && result.count("check-file")))) {
 
       std::cout << "Usage:\n";
       std::cout << "vcd input --> harm [--vcd <vcdFile> | --vcd-dir "
@@ -118,14 +122,17 @@ options.add_options()
         "Can not use 'vcd-unroll' without 'generate-config'");
 
     messageErrorIf(!result.count("dump-trace-as-csv") &&
-                       !result.count("conf"),
+                       !result.count("conf") &&
+                       !(result.count("check-only") && result.count("check-file")),
                    "Config file path must be provided unless "
-                   "--dump-trace-as-csv is used");
+                   "--dump-trace-as-csv or --check-only with --check-file is used");
     messageErrorIf(
         ((result.count("vcd") || result.count("vcd-dir")) &&
          (result.count("csv") || result.count("csv-dir"))),
         "Mixing vcd with csv traces");
 
+    messageErrorIf((result.count("check-file") || result.count("check-json")) && !result.count("check-only"),
+                   "--check-file and --check-json need --check-only");
     messageErrorIf(
         result.count("split-logic") &&
             !result.count("generate-config"),

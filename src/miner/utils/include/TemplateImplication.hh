@@ -45,6 +45,18 @@ enum class Location;
     \brief Class representing an assertion template of the form always(ant -> con), the template can be
    instantiated by loading boolean propositions
 */
+/// H50: the outcome of checking a (fully instantiated) assertion on one trace (--check-only); times are the
+/// trace's own
+struct CheckOutcome {
+  /// holds, fails, unknown or vacuous
+  std::string verdict;
+  /// the first failing attempt: its first and last cycle (-1: none)
+  long firstFailStart = -1, firstFailEnd = -1;
+  /// attempts that fail, that would fail but read an x/z value, that are still pending at the end, and whose
+  /// antecedent holds and that hold
+  size_t failing = 0, unknown = 0, pending = 0, antHits = 0;
+};
+
 class TemplateImplication {
 
 public:
@@ -264,6 +276,15 @@ public:
    * \param context the name of the context, for the --check-dump-eval index
    */
   void check(const std::string &context);
+
+  /** \brief H50: check this (fully instantiated) assertion on its trace, attempt by attempt (--check-only): an
+   * attempt that fails and reads an x/z value of one of the assertion's variables at or before its last cycle is
+   * unknown; an attempt whose window passes the end of the trace (or a cut) is pending
+   */
+  CheckOutcome checkOnTrace();
+
+  /** \brief the last cycle of the failing attempt that starts at `time` */
+  size_t failingAttemptEnd(size_t time);
 
   /** \brief check if the instance at time 'timechoice is fundemental to make the ant true in the DTO
    * \param time is the time instant to check

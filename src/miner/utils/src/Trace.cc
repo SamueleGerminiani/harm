@@ -323,6 +323,27 @@ Trace::getStringVariable(const std::string &name) const {
 std::vector<size_t> &Trace::getCuts() { return _cuts; }
 void Trace::setCuts(const std::vector<size_t> &cuts) { _cuts = cuts; }
 
+void Trace::markUnknown(const std::string &name, size_t time) {
+  auto &v = _unknown[name];
+  if (v.empty() || v.back() < time) {
+    v.push_back(time);
+  }
+}
+
+bool Trace::hasUnknown(const std::vector<std::string> &names, size_t from, size_t to) const {
+  for (const std::string &n : names) {
+    auto it = _unknown.find(n);
+    if (it == _unknown.end()) {
+      continue;
+    }
+    auto t = std::lower_bound(it->second.begin(), it->second.end(), from);
+    if (t != it->second.end() && *t <= to) {
+      return true;
+    }
+  }
+  return false;
+}
+
 std::vector<VarDeclaration> Trace::getDeclarations() {
   std::vector<VarDeclaration> ret;
 

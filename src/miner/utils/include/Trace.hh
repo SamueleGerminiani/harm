@@ -113,6 +113,19 @@ public:
   /// @brief sets the cuts in the trace
   void setCuts(const std::vector<size_t> &cuts);
 
+  /// @brief H50: the variable `name` had an x or z bit in its sampled value at `time` (VCD traces; call with
+  /// ascending times for each variable)
+  void markUnknown(const std::string &name, size_t time);
+
+  /// @brief H50: true if one of `names` was marked unknown at a time in [from, to]
+  bool hasUnknown(const std::vector<std::string> &names, size_t from, size_t to) const;
+
+  /// @brief H50: true if some variable was marked unknown
+  bool hasUnknown() const { return !_unknown.empty(); }
+
+  /// @brief H50: the unknown marks, per variable
+  const std::unordered_map<std::string, std::vector<size_t>> &getUnknown() const { return _unknown; }
+
 private:
   /// @brief The float sub-trace containing the values of each Float
   /// variable
@@ -137,6 +150,9 @@ private:
 
   /// indexes of the subtraces merged from multiple traces or that contained resets
   std::vector<size_t> _cuts;
+
+  /// H50: per variable, the times (ascending) at which its sampled value had an x or z bit
+  std::unordered_map<std::string, std::vector<size_t>> _unknown;
 
   std::map<std::string, size_t> _varName2size;
 

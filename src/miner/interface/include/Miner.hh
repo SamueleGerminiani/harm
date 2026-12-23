@@ -60,6 +60,9 @@ private:
   /// @brief Print/Dump the statistics of mining (stored in the hs::namespace)
   void handleStatistics();
 
+  /// @brief --check-only (H50): check every check assertion on every trace file, and on the faults' files
+  void checkOnly(const std::vector<ContextPtr> &contexts, const TracePtr &trace);
+
   /// @brief --dump-prop-table (H15, D-031): every context's propositions and their values
   void writePropTable(const std::vector<ContextPtr> &contexts,
                       const TracePtr &trace,

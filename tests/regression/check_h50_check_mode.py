@@ -226,6 +226,10 @@ with tempfile.TemporaryDirectory() as d:
         jc = json.loads(out.read_text()) if out.exists() else None
         if not jc or jc != j1:
             fail("check=\"1\" templates and --check-file differ")
+            if jc:
+                for x, y in zip(jc["assertions"], j1["assertions"]):
+                    if x != y:
+                        print(json.dumps(x)[:600]); print(json.dumps(y)[:600]); break
 
     elif which == "T6":
         # kill matrix: faults are files or directories of files; an assertion that fails on golden kills nothing
