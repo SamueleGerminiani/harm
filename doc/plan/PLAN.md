@@ -397,3 +397,4 @@ H0 ─┬─ H1 ─┬─ H2 ── H3 ── (H3b)
 | H47 | The hint-level study's design sizes (eval/hint-levels/sizes.py): ports and lines of RTL per design | done (signed off by the user 2026-11-15; released as v4.1.2) |
 | H48 | The fault check (--fd) on --max-threads threads, same output; the hint-level study's none arm bounded (none) and complete (none-full), without constant signals | done (signed off by the user 2026-11-16; merged into `dev` and `main`) |
 | H49 | The hint-level study's tests pass with HARM at /harm (the Docker image); only T2's path clean-up changes | done (signed off by the user 2026-12-03; merged into `dev` and `main`) |
+| H50 | `--check-only`: existing assertions checked on every trace file on its own (x/z unknown, pending at a file's end), JSON verdicts, `--fd` kill matrix (trivergence's B11-4 request) | implemented; waiting for the lead's sign-off |

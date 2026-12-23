@@ -23,6 +23,7 @@ Option & Effect (section) \\
 \opt{trace-end} \code+harm|sva+ & the end-of-trace semantics (\cref{sec:traceend}) \\
 \opt{skip-invalid-props} & skip a proposition that does not parse, with a warning \\
 \opt{version} & print \code|HARM <git describe>| and exit \\
+\opt{check-only}, \opt{check-file} \code|<file>|, \opt{check-json} \code|<file>| & check existing assertions on every trace file on its own, without mining: x/z read by a failing attempt makes it unknown, an attempt pending at a file's end does not fail; JSON verdicts per assertion and file and, with \opt{fd} (faults as files or directories), the faults each assertion kills (\ms{H50}) \\
 \bottomrule
 \end{longtable}
 
@@ -202,5 +203,6 @@ H46 & evaluation scripts for the hint-level study (\file{eval/hint-levels}) & --
 H47 & the study's design sizes (ports, lines of RTL) & --- \\
 H48 & the fault check (\opt{fd}) on \opt{max-threads} threads; the study's none arm with a deadline and without & --- \\
 H49 & the hint-level study's tests pass with HARM at \code|/harm|, as in the Docker image & --- \\
+H50 & \opt{check-only}: existing assertions checked on many trace files (x/z as unknown), with JSON verdicts and a kill matrix & --- \\
 \bottomrule
 \end{longtable}
