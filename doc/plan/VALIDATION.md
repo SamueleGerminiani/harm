@@ -1958,3 +1958,5 @@ samger/harm:v4.1.4):**
 - **The doc checks:** `check.sh` passes (37 pages), and so does `check_coverage.py`. The PDF's text has no private
   path. The report: 59 milestones, H50 in the milestone table; the new options in the reference table, the README and
   the release notes.
+
+**H50-check-mode signed off by trivergence's lead 2026-12-23** ("yes, sign off H50 and do the timing comparison"), through trivergence (the user's rule of 2026-10-24); merged into `dev`, `dev` into `main`, tagged `v4.2.0`.
