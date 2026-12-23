@@ -4,7 +4,7 @@
 - trivergence (B11-4, the lead's request, 2026-12-23) wants HARM's check mode to replace its own trace checker
   (OpenFPV trace mode + Verilator replay, ~130 s per mutant) for mutant kills of mined suites. Its test: PIT's B7
   suites, 827 distinct statements, all formally proven on the golden design; 6 golden VCDs of 10,001 cycles each.
-  Reproducer on jupiter: /home/sam/triad/runs/b11-4/harmcheck/ (trivergence's data; not committed here).
+  Reproducer: trivergence's B11-4 check data on jupiter (not committed here).
 - What it found with `<template check="1">` (the HARM in its image triad-toolchain:t9; see below):
   1. 102 of 827 statements, written from HARM's own printout, do not parse: 101 contain `?:` (from harm-coi's RTL
      predicates) or `$past(...)` with `::` inside; 1 gives "Calling top() on empty Stack".
