@@ -142,6 +142,12 @@ if(PYTHON3_FOUND)
         COMMAND ${PYTHON3_FOUND} ${REGRESSION_DIR}/check_h48_parallel_fd.py $<TARGET_FILE:harm>
                 ${CMAKE_SOURCE_DIR}/tests/input/h45/faults)
     set_tests_properties(h48_parallel_fd PROPERTIES LABELS regression)
+    # H50-check-mode, T1-T7: --check-only, per-file verdicts (x/z unknown, pending at a file's end), JSON, faults
+    foreach(t T1 T2 T3 T4 T5 T6 T7)
+        add_test(NAME h50_check_${t}
+            COMMAND ${PYTHON3_FOUND} ${REGRESSION_DIR}/check_h50_check_mode.py $<TARGET_FILE:harm> ${t})
+        set_tests_properties(h50_check_${t} PROPERTIES LABELS regression)
+    endforeach()
 endif()
 
 # ---- H3: --dump-implications ----------------------------------------------------------------------
